@@ -195,7 +195,6 @@ export function SceneCanvas() {
               willChange: "translate, scale",
               "--planet-x": `${planet.travelX}vw`,
               "--planet-y": `${planet.travelY}vh`,
-              "--planet-opacity": "0.88",
             } as CSSProperties}
           >
             {planet.rings.map((ring, ringIndex) => (
@@ -296,11 +295,10 @@ export function SceneCanvas() {
           }
         }
         @keyframes planet-approach {
-          from { translate: 0 0; scale: 0.12; opacity: 0.02; }
+          from { translate: 0 0; scale: 0.12; }
           to {
             translate: var(--planet-x) var(--planet-y);
             scale: 1.5;
-            opacity: var(--planet-opacity);
           }
         }
         @media (prefers-reduced-motion: reduce) {
