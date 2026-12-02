@@ -13,9 +13,21 @@ const planetGlow = "0 0 24px 4px rgb(244 251 255 / 54%), 0 0 68px 14px rgb(244 2
 const planetRingGlow = "0 0 2px rgb(244 251 255 / 100%), 0 0 8px rgb(244 251 255 / 98%), 0 0 20px rgb(244 251 255 / 82%), 0 0 42px rgb(244 251 255 / 42%)";
 const ringSparklePositions = [
   { left: "14%", top: "84%" },
-  { left: "85%", top: "16%" },
+  { left: "50%", top: "96%" },
   { left: "97%", top: "61%" },
 ] as const;
+
+// Half-plane clips extend past the ring box so its glow is not cut off at the box edges.
+const farHalfClip = "polygon(-100% -100%, 200% -100%, 200% 50%, -100% 50%)";
+const nearHalfClip = "polygon(-100% 50%, 200% 50%, 200% 200%, -100% 200%)";
+
+type PlanetRingConfig = {
+  readonly id: string;
+  readonly width: string;
+  readonly height: string;
+  readonly rotation: string;
+  readonly color: string;
+};
 
 const planets = [
   {
@@ -39,10 +51,10 @@ const planets = [
     surface: planetSurface,
     glow: planetGlow,
     rings: [
-      { id: "outer", width: "190%", height: "68%", rotation: "-22deg", color: "rgb(183 224 255 / 92%)", front: false },
-      { id: "middle-back", width: "158%", height: "52%", rotation: "-21deg", color: "rgb(244 251 255 / 100%)", front: false },
-      { id: "inner", width: "136%", height: "40%", rotation: "-24deg", color: "rgb(180 213 250 / 96%)", front: true },
-      { id: "middle-front", width: "176%", height: "61%", rotation: "-23deg", color: "rgb(220 236 255 / 100%)", front: true },
+      { id: "outer", width: "190%", height: "68%", rotation: "-22deg", color: "rgb(183 224 255 / 92%)" },
+      { id: "middle-back", width: "158%", height: "52%", rotation: "-21deg", color: "rgb(244 251 255 / 100%)" },
+      { id: "inner", width: "136%", height: "40%", rotation: "-24deg", color: "rgb(180 213 250 / 96%)" },
+      { id: "middle-front", width: "176%", height: "61%", rotation: "-23deg", color: "rgb(220 236 255 / 100%)" },
     ],
   },
   {
@@ -79,6 +91,40 @@ const planets = [
     rings: [],
   },
 ] as const;
+
+function PlanetRing({ ring, ringIndex }: { ring: PlanetRingConfig; ringIndex: number }) {
+  const ringShape: CSSProperties = {
+    position: "absolute",
+    left: "50%",
+    top: "50%",
+    width: ring.width,
+    height: ring.height,
+    transform: `translate(-50%, -50%) rotate(${ring.rotation})`,
+    border: `1px solid ${ring.color}`,
+    borderRadius: "50%",
+    boxShadow: planetRingGlow,
+  };
+
+  // The far half passes behind the planet body and the near half passes in front of it.
+  return (
+    <>
+      <span aria-hidden="true" style={{ ...ringShape, zIndex: 0, clipPath: farHalfClip }} />
+      <span aria-hidden="true" style={{ ...ringShape, zIndex: 2, clipPath: nearHalfClip }}>
+        {ringSparklePositions.map((sparkle, sparkleIndex) => (
+          <span
+            key={`${ring.id}-sparkle-${sparkleIndex}`}
+            className="planet-ring-sparkle"
+            style={{
+              left: sparkle.left,
+              top: sparkle.top,
+              animationDelay: `${-(ringIndex * 0.52 + sparkleIndex * 1.1)}s`,
+            }}
+          />
+        ))}
+      </span>
+    </>
+  );
+}
 
 export function SceneCanvas() {
   const field = useRef<HTMLDivElement>(null);
@@ -198,33 +244,7 @@ export function SceneCanvas() {
             } as CSSProperties}
           >
             {planet.rings.map((ring, ringIndex) => (
-              <span
-                key={ring.id}
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  top: "50%",
-                  width: ring.width,
-                  height: ring.height,
-                  transform: `translate(-50%, -50%) rotate(${ring.rotation})`,
-                  border: `1px solid ${ring.color}`,
-                  borderRadius: "50%",
-                  boxShadow: planetRingGlow,
-                  zIndex: ring.front ? 2 : 0,
-                }}
-              >
-                {ringSparklePositions.map((sparkle, sparkleIndex) => (
-                  <span
-                    key={`${ring.id}-sparkle-${sparkleIndex}`}
-                    className="planet-ring-sparkle"
-                    style={{
-                      left: sparkle.left,
-                      top: sparkle.top,
-                      animationDelay: `${-(ringIndex * 0.52 + sparkleIndex * 1.1)}s`,
-                    }}
-                  />
-                ))}
-              </span>
+              <PlanetRing key={ring.id} ring={ring} ringIndex={ringIndex} />
             ))}
             <span
               style={{
